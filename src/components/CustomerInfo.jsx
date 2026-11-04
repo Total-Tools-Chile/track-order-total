@@ -1,98 +1,54 @@
-import { Card, Col, Image, Row, Space, Tag, Typography } from "antd";
-import {
-  UserOutlined,
-  ShoppingOutlined,
-  TruckOutlined
-} from "@ant-design/icons";
 import PropTypes from "prop-types";
-import SkeletonCustomerInfo from "../components/Skeletons/SkeletonCustomerInfo";
-
-const { Link, Text, Title } = Typography;
+import Panel from "./ui/Panel";
+import PanelSkeleton from "./ui/PanelSkeleton";
+import InfoTile from "./ui/InfoTile";
+import { BagIcon, PersonIcon, TruckIcon } from "./ui/icons";
 
 const CustomerInfo = ({ orderDetails }) => {
-  if (!orderDetails) return <SkeletonCustomerInfo />;
+  if (!orderDetails) return <PanelSkeleton title="Despacho en curso" rows={2} />;
+
+  const fullName = [orderDetails?.firstName, orderDetails?.lastName]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <Card className="tracking-hero">
-      <div className="tracking-hero__header">
-        <div className="tracking-hero__brand">
-          <Link href="https://herramientastotal.cl">
-            <Image
-              preview={false}
-              width={190}
-              src="https://herramientastotal.cl/cdn/shop/files/logo-normal_500x148.png"
-            />
-          </Link>
-          <div>
-            <Tag className="tracking-section-tag">Centro de seguimiento</Tag>
-            <Title level={2} className="tracking-hero__title">
-              Despacho en curso
-            </Title>
-            <Text className="tracking-muted">
-              Revisa el avance operativo de tu pedido, los hitos del courier y
-              la referencia exacta del despacho.
-            </Text>
-          </div>
+    <Panel
+      title="Despacho en curso"
+      className="tt-panel--hero"
+      aside={
+        <div className="tt-chips">
+          <span className="tt-chip tt-chip--muted">Pedido #{orderDetails?.nameSP}</span>
+          <span className="tt-chip tt-chip--teal">ODT {orderDetails?.ODT}</span>
         </div>
-        <Space size={[8, 8]} wrap>
-          <Tag className="tracking-chip">Pedido #{orderDetails?.nameSP}</Tag>
-          <Tag className="tracking-chip tracking-chip--dark">
-            ODT {orderDetails?.ODT}
-          </Tag>
-        </Space>
+      }
+    >
+      <p className="tt-text tt-intro">
+        Revisa el avance operativo de tu pedido, los hitos del courier y la
+        referencia exacta del despacho.
+      </p>
+      <div className="tt-tiles tt-tiles--3">
+        <InfoTile icon={<PersonIcon />} label="Cliente" value={fullName || "—"} />
+        <InfoTile
+          icon={<TruckIcon />}
+          label="Código de transporte"
+          value={orderDetails?.ODT || "—"}
+        />
+        <InfoTile
+          icon={<BagIcon />}
+          label="Orden comercial"
+          value={orderDetails?.nameSP ? `#${orderDetails.nameSP}` : "—"}
+        />
       </div>
-
-      <Row gutter={[16, 16]} className="tracking-hero__metrics">
-        <Col xs={24} md={8}>
-          <Card className="tracking-metric-card" bordered={false}>
-            <span className="tracking-metric-card__icon">
-              <UserOutlined />
-            </span>
-            <div>
-              <Text className="tracking-eyebrow">Cliente</Text>
-              <div className="tracking-metric-card__value">
-                {orderDetails?.firstName} {orderDetails?.lastName}
-              </div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card className="tracking-metric-card" bordered={false}>
-            <span className="tracking-metric-card__icon">
-              <TruckOutlined />
-            </span>
-            <div>
-              <Text className="tracking-eyebrow">Código de transporte</Text>
-              <div className="tracking-metric-card__value">
-                {orderDetails?.ODT}
-              </div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card className="tracking-metric-card" bordered={false}>
-            <span className="tracking-metric-card__icon">
-              <ShoppingOutlined />
-            </span>
-            <div>
-              <Text className="tracking-eyebrow">Orden comercial</Text>
-              <div className="tracking-metric-card__value">
-                #{orderDetails?.nameSP}
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
-    </Card>
+    </Panel>
   );
 };
 
 CustomerInfo.propTypes = {
   orderDetails: PropTypes.shape({
-    firstName: PropTypes.string.isRequired,
-    lastName: PropTypes.string.isRequired,
-    ODT: PropTypes.string.isRequired,
-    nameSP: PropTypes.string.isRequired
+    firstName: PropTypes.string,
+    lastName: PropTypes.string,
+    ODT: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    nameSP: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
   })
 };
 

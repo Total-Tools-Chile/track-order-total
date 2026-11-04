@@ -1,30 +1,17 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { Alert, Col, Layout, Row } from "antd";
+import { Alert } from "antd";
+import TrackingLayout from "./layout/TrackingLayout";
 import CustomerInfo from "./CustomerInfo";
 import TimeLineOrder from "./TimeLineOrder";
-
 import TimeLineTracker from "./TimeLineTracker";
 import ProductsList from "./ListOfProducts";
-import { FloatingWhatsApp } from "./WhatsAppButton/FloatingWhatsApp";
 import InfoDestiny from "./InfoDestiny";
 import FAQ from "./FAQ";
 import StatusSummary from "./StatusSummary";
 import SupportHelp from "./SupportHelp";
-import PromoSlider from "./PromoSlider";
+import { API_BASE } from "../config/api";
 
-const { Content, Footer } = Layout;
-
-// Dentro de tu componente o donde necesites acceder a las variables de entorno
-const API_BASE = (() => {
-  const fromEnv = (import.meta.env.VITE_API_BASE_URL || "").trim();
-  // Si no es una URL http/https válida, forzamos el backend correcto
-  if (/^https?:\/\//i.test(fromEnv)) {
-    // normaliza removiendo slashes finales duplicados
-    return fromEnv.replace(/\/+$/, "");
-  }
-  return "https://shopy-sale-v2.fly.dev";
-})();
 const CHX_USER_ID =
   (import.meta.env.VITE_CHX_USER_ID || "").trim() || "6414b5c318ef9e551c2bde68";
 const BX_USER_ID =
@@ -460,49 +447,30 @@ function TrackOrder() {
   };
 
   return (
-    <Layout className="tracking-shell">
-      <Content className="tracking-shell__content">
-        {errorMessage && (
-          <Alert
-            message="No pudimos recuperar la orden"
-            description={errorMessage}
-            type="error"
-            showIcon
-            className="tracking-alert"
-          />
-        )}
+    <TrackingLayout>
+      {errorMessage && (
+        <Alert
+          message="No pudimos recuperar la orden"
+          description={errorMessage}
+          type="error"
+          showIcon
+          className="tt-alert"
+        />
+      )}
 
-        <CustomerInfo orderDetails={orderDetails} />
-        <StatusSummary trackingData={trackingInfo} />
-        <TimeLineOrder trackingData={trackingInfo} />
+      <CustomerInfo orderDetails={orderDetails} />
+      <StatusSummary trackingData={trackingInfo} />
+      <TimeLineOrder trackingData={trackingInfo} />
 
-        <Row gutter={[20, 20]} className="tracking-grid">
-          <Col xs={24} xl={15}>
-            <div className="tracking-stack">
-              <TimeLineTracker trackingData={trackingInfo} />
-              <InfoDestiny client={shopifyDetails} />
-              <PromoSlider />
-            </div>
-          </Col>
-          <Col xs={24} xl={9}>
-            <div className="tracking-stack">
-              <ProductsList lineItems={shopifyDetails?.order?.line_items} />
-              <SupportHelp carrierName={orderDetails?.carrier} />
-              <FAQ />
-            </div>
-          </Col>
-        </Row>
-      </Content>
-      <FloatingWhatsApp />
-      <Footer className="tracking-footer">
-        <div className="tracking-footer__inner">
-          <div className="tracking-footer__copy">
-            © {new Date().getFullYear()} Herramientas Total. Todos los derechos
-            reservados.
-          </div>
-        </div>
-      </Footer>
-    </Layout>
+      <div className="tt-grid">
+        <TimeLineTracker trackingData={trackingInfo} />
+        <ProductsList lineItems={shopifyDetails?.order?.line_items} />
+        <InfoDestiny client={shopifyDetails} />
+        <SupportHelp carrierName={orderDetails?.carrier} />
+      </div>
+
+      <FAQ />
+    </TrackingLayout>
   );
 }
 

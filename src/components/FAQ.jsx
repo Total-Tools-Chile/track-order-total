@@ -1,51 +1,62 @@
-import { Card, Collapse, Typography } from "antd";
+import { useId, useState } from "react";
+import PropTypes from "prop-types";
+import { DownOutlined } from "@ant-design/icons";
+import { faqs } from "../config/faqs";
 
-const { Text, Title } = Typography;
+const FAQItem = ({ q, a }) => {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <li className={`tt-faq__item${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="tt-faq__question"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{q}</span>
+        <DownOutlined className="tt-faq__chevron" />
+      </button>
+      <div id={id} className="tt-faq__answer" hidden={!open}>
+        {a}
+      </div>
+    </li>
+  );
+};
+
+FAQItem.propTypes = {
+  q: PropTypes.string.isRequired,
+  a: PropTypes.string.isRequired
+};
 
 const FAQ = () => {
-  const faqs = [
-    {
-      q: "¿Cuánto demora el despacho?",
-      a: "Los tiempos dependen del courier y la región. Una vez procesada la orden, verás el estado actualizado en esta página. Si pasan más de 48 horas sin cambios, contáctanos."
-    },
-    {
-      q: "¿Qué es el ODT y dónde lo encuentro?",
-      a: "El ODT es el número de seguimiento del envío. Lo verás en la parte superior de esta página y en el correo de confirmación."
-    },
-    {
-      q: "El seguimiento no se actualiza, ¿qué hago?",
-      a: "A veces los eventos demoran en reflejarse. Prueba recargar o vuelve más tarde. Si continúa igual, escríbenos por WhatsApp desde el botón flotante."
-    },
-    {
-      q: "¿Qué diferencia hay entre 'En tránsito' y 'En reparto'?",
-      a: "“En tránsito” indica que el paquete viaja entre centros; “En reparto” significa que está en la última etapa, rumbo a la dirección de entrega."
-    },
-    {
-      q: "¿Cómo obtengo mi boleta o factura?",
-      a: "Si fue cargada por el sistema, verás el enlace en la sección de destino. Si no aparece, solicita el documento a soporte con tu número de orden."
-    }
-  ];
+  const [open, setOpen] = useState(true);
+  const listId = useId();
 
   return (
-    <Card className="tracking-panel tracking-panel--compact">
-      <div className="tracking-panel__header">
-        <div>
-          <Text className="tracking-eyebrow">Ayuda rápida</Text>
-          <Title level={4} className="tracking-panel__title">
-            Preguntas frecuentes
-          </Title>
-        </div>
+    <section className={`tt-panel tt-faq${open ? " is-open" : ""}`}>
+      <header className="tt-panel__head">
+        <h2 className="tt-panel__title">Preguntas frecuentes</h2>
+        <button
+          type="button"
+          className="tt-faq__toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label={open ? "Ocultar preguntas" : "Mostrar preguntas"}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <DownOutlined className="tt-faq__chevron" />
+        </button>
+      </header>
+      <div className="tt-panel__body" id={listId} hidden={!open}>
+        <ul className="tt-faq__list">
+          {faqs.map((item) => (
+            <FAQItem key={item.q} q={item.q} a={item.a} />
+          ))}
+        </ul>
       </div>
-      <Collapse
-        accordion
-        className="tracking-collapse"
-        items={faqs.map((item, idx) => ({
-          key: idx,
-          label: item.q,
-          children: <Text className="tracking-muted">{item.a}</Text>
-        }))}
-      />
-    </Card>
+    </section>
   );
 };
 

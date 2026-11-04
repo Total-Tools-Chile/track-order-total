@@ -1,121 +1,85 @@
-import { useEffect, useState } from "react";
-import { Card, Collapse, List, Typography, Button, Flex, Tag } from "antd";
-import { CaretRightOutlined, ReloadOutlined } from "@ant-design/icons";
+import { useMemo } from "react";
 import PropTypes from "prop-types";
 import { formatCLP } from "../utils/formatCLP";
-import SkeletonListOfProducts from "../components/Skeletons/SkeletonListOfProducts";
+import Panel from "./ui/Panel";
+import PanelSkeleton from "./ui/PanelSkeleton";
+import TealCollapse from "./ui/TealCollapse";
 
-const { Text } = Typography;
+const CART_BASE_URL = "https://herramientastotal.cl/cart";
+
+const computeTotals = (lineItems) => {
+  const totals = lineItems.reduce(
+    (acc, item) => {
+      const itemPrice = Number(item.price) * Number(item.quantity || 0);
+      const itemDiscount = Number(item.total_discount) || 0;
+      acc.totalBeforeTax += itemPrice;
+      acc.totalDiscount += itemDiscount;
+      const taxRate =
+        item.tax_lines && item.tax_lines.length > 0 && itemPrice
+          ? Number(item.tax_lines[0].price) / itemPrice
+          : 0;
+      acc.totalTax += (itemPrice - itemDiscount) * taxRate;
+      return acc;
+    },
+    { totalBeforeTax: 0, totalDiscount: 0, totalTax: 0 }
+  );
+  return {
+    ...totals,
+    totalAfterTax: totals.totalBeforeTax - totals.totalDiscount + totals.totalTax
+  };
+};
 
 const ProductsList = ({ lineItems }) => {
-  const [totals, setTotals] = useState({
-    totalBeforeTax: 0,
-    totalDiscount: 0,
-    totalTax: 0,
-    totalAfterTax: 0
-  });
+  const totals = useMemo(() => computeTotals(lineItems || []), [lineItems]);
 
-  useEffect(() => {
-    if (lineItems && lineItems.length > 0) {
-      const newTotals = lineItems.reduce(
-        (acc, item) => {
-          const itemPrice = Number(item.price) * item.quantity;
-          const itemDiscount = Number(item.total_discount);
-          acc.totalBeforeTax += itemPrice;
-          acc.totalDiscount += itemDiscount;
-          const taxRate =
-            item.tax_lines && item.tax_lines.length > 0
-              ? Number(item.tax_lines[0].price) / itemPrice
-              : 0;
-          const itemTotal = itemPrice - itemDiscount;
-          acc.totalTax += itemTotal * taxRate;
-          return acc;
-        },
-        { totalBeforeTax: 0, totalDiscount: 0, totalTax: 0 }
-      );
+  if (!lineItems) {
+    return <PanelSkeleton title="Carga de la orden" aside="Productos despachados" />;
+  }
 
-      newTotals.totalAfterTax =
-        newTotals.totalBeforeTax - newTotals.totalDiscount + newTotals.totalTax;
-      setTotals(newTotals);
-    }
-  }, [lineItems]); // Recalculate when lineItems change
-
-  const repeatPurchaseUrl = () => {
-    const baseUrl = "http://totaltools-b2c.myshopify.com/cart";
-    const cartItems = lineItems
-      ?.map((item) => `${item.variant_id}:${item.quantity}`)
-      .join(",");
-    return `${baseUrl}/${cartItems}`;
-  };
-
-  if (!lineItems) return <SkeletonListOfProducts />;
+  const cartItems = lineItems
+    .filter((item) => item.variant_id)
+    .map((item) => `${item.variant_id}:${item.quantity}`)
+    .join(",");
 
   return (
-    <Card className="tracking-panel tracking-panel--compact">
-      <div className="tracking-panel__header">
-        <div>
-          <Text className="tracking-eyebrow">Carga de la orden</Text>
-          <div className="tracking-panel__title">Productos despachados</div>
+    <Panel title="Carga de la orden" aside="Productos despachados">
+      <TealCollapse title="Detalle de artículos">
+        <ul className="tt-products">
+          {lineItems.map((item, index) => (
+            <li key={`${item.variant_id}-${index}`} className="tt-products__item">
+              <div className="tt-products__name">{item.name}</div>
+              <div className="tt-products__meta">
+                Cantidad: {item.quantity} • Unitario: {formatCLP(item.price)} •
+                Descuento: {formatCLP(item.total_discount || 0)}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="tt-products__totals">
+          <span className="tt-chip tt-chip--steel">
+            Descuento total: {formatCLP(Math.round(totals.totalDiscount))}
+          </span>
+          <span className="tt-chip tt-chip--steel">
+            Total: {formatCLP(Math.round(totals.totalAfterTax))}
+          </span>
         </div>
-        <Button
-          icon={<ReloadOutlined />}
-          type="primary"
-          href={repeatPurchaseUrl()}
-          className="tracking-primary-button"
-          target="_blank"
-        >
-          Repetir compra
-        </Button>
-      </div>
-      <Collapse
-        bordered={false}
-        defaultActiveKey={["1"]}
-        expandIcon={({ isActive }) => (
-          <CaretRightOutlined rotate={isActive ? 90 : 0} />
-        )}
-        className="tracking-collapse"
-        items={[
-          {
-            key: "1",
-            label: <Text strong>Detalle de artículos</Text>,
-            children: (
-              <>
-                <Flex gap="8px 8px" wrap className="tracking-product-tags">
-                  <Tag className="tracking-chip">
-                    Descuento total:{" "}
-                    {formatCLP(totals.totalDiscount.toFixed(0))}
-                  </Tag>
-                  <Tag className="tracking-chip tracking-chip--dark">
-                    Total: {formatCLP(totals.totalAfterTax.toFixed(0))}
-                  </Tag>
-                </Flex>
-                <List
-                  itemLayout="horizontal"
-                  dataSource={lineItems}
-                  className="tracking-product-list"
-                  renderItem={(item, index) => (
-                    <List.Item key={index} className="tracking-product-list__item">
-                      <List.Item.Meta
-                        title={item.name}
-                        description={`Cantidad: ${
-                          item.quantity
-                        } • Unitario: ${formatCLP(item.price)} • Descuento: ${formatCLP(
-                          item.total_discount
-                        )}`}
-                      />
-                    </List.Item>
-                  )}
-                />
-              </>
-            )
-          }
-        ]}
-      />
-    </Card>
+        {cartItems ? (
+          <a
+            className="tt-btn tt-btn--red tt-btn--block"
+            href={`${CART_BASE_URL}/${cartItems}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Repetir compra
+          </a>
+        ) : null}
+      </TealCollapse>
+    </Panel>
   );
 };
 
 ProductsList.propTypes = {
-  lineItems: PropTypes.array.isRequired
+  lineItems: PropTypes.array
 };
+
 export default ProductsList;

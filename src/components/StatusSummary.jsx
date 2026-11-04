@@ -1,54 +1,33 @@
-import { Card, Progress, Tag, Typography } from "antd";
-
-const { Text, Title } = Typography;
-
-const estadoColorMap = {
-  Ordenada: "blue",
-  Procesada: "orange",
-  Enviada: "purple",
-  "En tránsito": "geekblue",
-  "En reparto": "green",
-  Entregada: "success"
-};
-
-const statusToStepMap = {
-  Venta: "Ordenada",
-  "Clasificado en Bodega": "Procesada",
-  "Recepcionado en Agencia": "Enviada",
-  "En proceso de despacho": "Enviada",
-  "Procesando para envio": "Enviada",
-  "En Viaje entre regiones": "En tránsito",
-  "Recepcionado en lugar de entrega": "En reparto",
-  "Clasificado en bodega para reparto": "En reparto",
-  "En proceso de reparto": "En reparto",
-  "En reparto": "En reparto",
-  Entregado: "Entregada"
-};
+import PropTypes from "prop-types";
+import StatusCard from "./ui/StatusCard";
+import PanelSkeleton from "./ui/PanelSkeleton";
+import { STATUS_TO_STEP } from "./TimeLineOrder";
 
 const parseDate = (str) => {
   if (!str) return null;
   const d = new Date(str);
   if (!isNaN(d.getTime())) return d;
-  // fallback: try DD/MM/YYYY HH:mm:ss
+  // fallback: DD/MM/YYYY HH:mm:ss
   const parts = String(str).split(" ");
   const [dd, mm, yyyy] = (parts[0] || "").split("/");
   if (dd && mm && yyyy) {
     const time = parts[1] || "00:00:00";
-    return new Date(`${yyyy}-${mm}-${dd}T${time.replace(" ", "")}`);
+    const parsed = new Date(`${yyyy}-${mm}-${dd}T${time}`);
+    return isNaN(parsed.getTime()) ? null : parsed;
   }
   return null;
 };
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
 const humanizeDiff = (date) => {
-  if (!date) return "desconocido";
-  const diffMs = Date.now() - date.getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "menos de 1 min";
-  if (mins < 60) return `${mins} min`;
+  if (!date) return "sin registro";
+  const mins = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return "hace un momento";
+  if (mins < 60) return plural(mins, "minuto", "minutos");
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} h`;
-  const days = Math.floor(hrs / 24);
-  return `${days} d`;
+  if (hrs < 24) return plural(hrs, "hora", "horas");
+  return plural(Math.floor(hrs / 24), "día", "días");
 };
 
 const estimateEta = (step) => {
@@ -77,103 +56,43 @@ const progressByStep = {
   Entregada: 100
 };
 
-const getLatestEvent = (trackingData) => {
-  if (!Array.isArray(trackingData) || trackingData.length === 0) return null;
-  return trackingData[0]; // asumiendo más reciente primero; si no, ordenar por fecha
-};
-
 const StatusSummary = ({ trackingData }) => {
-  if (!trackingData) return null;
+  if (!trackingData) return <PanelSkeleton title="Estado operacional" rows={2} />;
 
-  const isBluex =
-    trackingData?.provider === "bluexpress" && trackingData?.frontend;
+  let step;
+  let updatedText;
 
-  if (isBluex) {
+  if (trackingData?.provider === "bluexpress" && trackingData?.frontend) {
     const f = trackingData.frontend;
-    const step = (f.stepTitle || "Enviada").replace(
-      "En transito",
-      "En tránsito"
-    );
-    const color = estadoColorMap[step] || "default";
+    step = (f.stepTitle || "Enviada").replace("En transito", "En tránsito");
     const parsed = parseDate(trackingData?.events?.[0]?.date || f.updatedAt);
-    const lastUpdate = humanizeDiff(parsed);
-    const eta = estimateEta(step);
-
-    return (
-      <Card className="tracking-summary-card">
-        <div className="tracking-summary-card__main">
-          <div>
-            <Text className="tracking-eyebrow">Estado operacional</Text>
-            <Title level={3} className="tracking-summary-card__title">
-              {step}
-            </Title>
-            <div className="tracking-summary-card__meta">
-              <Tag color={color} className="tracking-status-pill">
-                {step}
-              </Tag>
-              <Text className="tracking-muted">
-                Última actualización: {lastUpdate}
-              </Text>
-            </div>
-          </div>
-          <div className="tracking-summary-card__eta">
-            <Text className="tracking-eyebrow">Compromiso estimado</Text>
-            <div className="tracking-summary-card__eta-value">{eta}</div>
-          </div>
-        </div>
-        <Progress
-          percent={progressByStep[step] || 24}
-          showInfo={false}
-          strokeColor="#016066"
-          trailColor="rgba(31, 35, 40, 0.1)"
-        />
-      </Card>
-    );
+    updatedText = `Última actualización: ${humanizeDiff(parsed)}`;
+  } else {
+    // Se asume que el primer evento es el más reciente.
+    const latest = Array.isArray(trackingData) ? trackingData[0] : null;
+    const estado = latest?.ULTIMO_ESTADO?.trim();
+    step = STATUS_TO_STEP[estado] || "Enviada";
+    const parsed = parseDate(latest?.FECHA);
+    const isPlaceholderProcessed =
+      !parsed && (estado === "Clasificado en Bodega" || step === "Procesada");
+    updatedText = isPlaceholderProcessed
+      ? "Procesada en bodega"
+      : `Última actualización: ${humanizeDiff(parsed)}`;
   }
 
-  const latest = getLatestEvent(trackingData);
-  const estado = latest?.ULTIMO_ESTADO?.trim();
-  const step = statusToStepMap[estado] || "Enviada";
-  const color = estadoColorMap[step] || "default";
-  const fecha = latest?.FECHA;
-  const parsed = parseDate(fecha);
-  const lastUpdate = humanizeDiff(parsed);
-  const eta = estimateEta(step);
-  const isPlaceholderProcessed =
-    (!parsed || !fecha) &&
-    (estado === "Clasificado en Bodega" || step === "Procesada");
-  const lastUpdateLabel = isPlaceholderProcessed
-    ? "Procesada en bodega"
-    : `Última actualización: ${lastUpdate}`;
-
   return (
-    <Card className="tracking-summary-card">
-      <div className="tracking-summary-card__main">
-        <div>
-          <Text className="tracking-eyebrow">Estado operacional</Text>
-          <Title level={3} className="tracking-summary-card__title">
-            {step}
-          </Title>
-          <div className="tracking-summary-card__meta">
-            <Tag color={color} className="tracking-status-pill">
-              {step}
-            </Tag>
-            <Text className="tracking-muted">{lastUpdateLabel}</Text>
-          </div>
-        </div>
-        <div className="tracking-summary-card__eta">
-          <Text className="tracking-eyebrow">Compromiso estimado</Text>
-          <div className="tracking-summary-card__eta-value">{eta}</div>
-        </div>
-      </div>
-      <Progress
-        percent={progressByStep[step] || 24}
-        showInfo={false}
-        strokeColor="#016066"
-        trailColor="rgba(31, 35, 40, 0.1)"
-      />
-    </Card>
+    <StatusCard
+      status={step}
+      updatedText={updatedText}
+      etaLabel={step === "Entregada" ? "Estado" : "Compromiso estimado"}
+      etaValue={estimateEta(step)}
+      percent={progressByStep[step] || 24}
+    />
   );
+};
+
+StatusSummary.propTypes = {
+  trackingData: PropTypes.oneOfType([PropTypes.array, PropTypes.object])
 };
 
 export default StatusSummary;

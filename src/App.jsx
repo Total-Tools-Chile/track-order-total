@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { ConfigProvider } from "antd";
-import TrackOrder from "./components/TrackOrder"; // Asegúrate de crear este componente
+import TrackOrder from "./components/TrackOrder";
 import TrackOwnDelivery from "./components/TrackOwnDelivery";
 import "./assets/styles/main.css";
 import "antd/dist/reset.css";
@@ -10,41 +10,16 @@ function App() {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#016066",
-          colorInfo: "#016066",
-          colorSuccess: "#1f8f55",
+          colorPrimary: "#007078",
+          colorInfo: "#007078",
+          colorSuccess: "#02b500",
           colorWarning: "#d98e04",
-          colorError: "#e30615",
+          colorError: "#e2261b",
           colorTextBase: "#1f2328",
-          colorBgBase: "#f4f7f7",
-          colorBorder: "rgba(31, 35, 40, 0.12)",
-          colorBorderSecondary: "rgba(31, 35, 40, 0.08)",
-          borderRadius: 12,
-          borderRadiusLG: 18,
-          fontFamily:
-            "'Aptos', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
-        },
-        components: {
-          Layout: {
-            bodyBg: "#f4f7f7",
-            headerBg: "#f4f7f7",
-            footerBg: "#f4f7f7"
-          },
-          Card: {
-            colorBgContainer: "#ffffff"
-          },
-          Collapse: {
-            headerBg: "#f7fbfb",
-            contentBg: "#ffffff"
-          },
-          Steps: {
-            colorPrimary: "#016066",
-            colorTextDescription: "rgba(31, 35, 40, 0.6)"
-          },
-          Tag: {
-            defaultBg: "#f0eadf",
-            defaultColor: "#4a4f57"
-          }
+          colorBgBase: "#ffffff",
+          borderRadius: 0,
+          borderRadiusLG: 0,
+          fontFamily: "'Eurostile Next', 'Segoe UI', Arial, sans-serif"
         }
       }}
     >
