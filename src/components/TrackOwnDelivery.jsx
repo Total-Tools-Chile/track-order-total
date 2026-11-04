@@ -38,20 +38,54 @@ const API_BASE = (() => {
 
 // Progreso visual por etapa (Envío Propio / courier interno).
 const PROGRESS_BY_STAGE = {
+  pending_approval: 10,
   pending_assign: 20,
   assigned: 45,
   en_reparto: 75,
+  devolver_bodega: 75,
   entregado: 100,
-  cancelled: 100
+  cancelled: 100,
+  rejected: 100
 };
 
 const STAGE_TAG_COLOR = {
+  pending_approval: "gold",
   pending_assign: "orange",
   assigned: "blue",
   en_reparto: "green",
+  devolver_bodega: "orange",
   entregado: "success",
-  cancelled: "default"
+  cancelled: "default",
+  rejected: "default"
 };
+
+const TIMELINE_COLOR = {
+  entregado: "green",
+  cancelled: "gray",
+  failed_attempt: "orange",
+  recibido_bodega: "orange",
+  aviso_cerca: "#1677ff",
+  aviso_afuera: "#1677ff"
+};
+
+// Recuadro "Compromiso": hora estimada de la ruta de hoy o el estado del momento.
+function commitment(data) {
+  if (data.isDelivered) return { title: "Entregado", value: fmt(data.deliveredAt) || "Entregado" };
+  if (data.llegada?.horaEstimada) {
+    return {
+      title: "Llegada estimada",
+      value: `Aprox. ${moment(data.llegada.horaEstimada).format("HH:mm")}`,
+      hint:
+        data.llegada.parada && data.llegada.totalParadas
+          ? `Eres la parada ${data.llegada.parada} de ${data.llegada.totalParadas}`
+          : ""
+    };
+  }
+  if (data.stage === "en_reparto") return { title: "Compromiso", value: "Hoy" };
+  if (data.stage === "devolver_bodega") return { title: "Compromiso", value: "Por coordinar" };
+  if (data.stage === "pending_approval") return { title: "Compromiso", value: "Por confirmar" };
+  return { title: "Compromiso", value: "En preparación" };
+}
 
 const antStatus = (status) =>
   status === "done" ? "finish" : status === "current" ? "process" : "wait";
@@ -114,14 +148,7 @@ function TrackOwnDelivery() {
     .slice()
     .reverse()
     .map((ev) => ({
-      color:
-        ev.event === "entregado"
-          ? "green"
-          : ev.event === "cancelled"
-            ? "gray"
-            : ev.event === "failed_attempt"
-              ? "orange"
-              : "#016066",
+      color: TIMELINE_COLOR[ev.event] || "#016066",
       children: (
         <div>
           <div style={{ fontWeight: 600, color: "#1f2328" }}>{ev.label}</div>
@@ -188,7 +215,7 @@ function TrackOwnDelivery() {
           <>
             {data.isCancelled ? (
               <Alert
-                message="Este envío fue cancelado"
+                message={data.stage === "rejected" ? "No pudimos programar tu envío" : "Este envío fue cancelado"}
                 description="Si crees que es un error, escríbenos por WhatsApp y lo revisamos."
                 type="warning"
                 showIcon
@@ -224,23 +251,20 @@ function TrackOwnDelivery() {
                   </div>
                 </div>
                 <div className="tracking-summary-card__eta">
-                  <Text className="tracking-eyebrow">
-                    {data.isDelivered ? "Entregado" : "Compromiso"}
-                  </Text>
-                  <div className="tracking-summary-card__eta-value">
-                    {data.isDelivered
-                      ? fmt(data.deliveredAt) || "Entregado"
-                      : data.stage === "en_reparto"
-                        ? "Hoy antes de las 21:00"
-                        : "En preparación"}
-                  </div>
+                  <Text className="tracking-eyebrow">{commitment(data).title}</Text>
+                  <div className="tracking-summary-card__eta-value">{commitment(data).value}</div>
+                  {commitment(data).hint ? (
+                    <Text className="tracking-muted" style={{ fontSize: 12 }}>
+                      {commitment(data).hint}
+                    </Text>
+                  ) : null}
                 </div>
               </div>
               <Progress
                 percent={PROGRESS_BY_STAGE[data.stage] ?? 20}
                 showInfo={false}
-                status={data.isCancelled ? "exception" : "active"}
-                strokeColor="#016066"
+                status={data.isCancelled || data.stage === "devolver_bodega" ? "exception" : "active"}
+                strokeColor={data.stage === "devolver_bodega" ? "#fa8c16" : "#016066"}
                 trailColor="rgba(31, 35, 40, 0.1)"
               />
               {data.updatedAt ? (
@@ -252,6 +276,26 @@ function TrackOwnDelivery() {
                 </Text>
               ) : null}
             </Card>
+
+            {/* Intentos de entrega fallidos: cuántos, por qué y qué sigue */}
+            {data.intentos ? (
+              <Alert
+                message={`Intento de entrega ${data.intentos.realizados} de ${data.intentos.maximo}: ${data.intentos.ultimoMotivo}`}
+                description={
+                  <>
+                    {data.intentos.siguiente}
+                    {data.intentos.ultimoIntentoEl ? (
+                      <div className="tracking-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                        Último intento: {fmt(data.intentos.ultimoIntentoEl)}
+                      </div>
+                    ) : null}
+                  </>
+                }
+                type="warning"
+                showIcon
+                className="tracking-alert"
+              />
+            ) : null}
 
             {/* Stepper */}
             {!data.isCancelled && stepItems.length ? (
