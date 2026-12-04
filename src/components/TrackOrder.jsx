@@ -11,6 +11,7 @@ import FAQ from "./FAQ";
 import StatusSummary from "./StatusSummary";
 import SupportHelp from "./SupportHelp";
 import { API_BASE } from "../config/api";
+import { useBrand } from "../brand/BrandContext";
 
 // Empresa Total Tools (raíz actual 6a2c…). El id anterior (6414…) era la cuenta raíz antigua, ya
 // borrada: Chilexpress/Bluexpress/Shopify respondían 400 "Usuario no encontrado" (2026-12-04).
@@ -140,6 +141,11 @@ const normalizeBluexpressTracking = (bxResponse) => {
 
 function TrackOrder() {
   const { orderId } = useParams(); // Extrae el ID del pedido de la URL
+  // Empresa: Total Tools en las rutas de siempre; la del código en /<código>/order/…
+  const brand = useBrand();
+  const chxUserId = brand.legacy ? CHX_USER_ID : brand.companyId;
+  const bxUserId = brand.legacy ? BX_USER_ID : brand.companyId;
+  const shopifyUserId = brand.legacy ? SHOPIFY_USER_ID : brand.companyId;
   const [orderDetails, setOrderDetails] = useState(null);
   const [trackingInfo, setTrackingInfo] = useState(null);
   const [shopifyDetails, setShopifyDetails] = useState(null);
@@ -226,7 +232,7 @@ function TrackOrder() {
           rut: "76338734",
           showTrackingEvents: "1"
         });
-        return `${API_BASE}/shopsale/v1/chilexpress/${CHX_USER_ID}/tracking?${params.toString()}`;
+        return `${API_BASE}/shopsale/v1/chilexpress/${chxUserId}/tracking?${params.toString()}`;
       };
 
       const load = async () => {
@@ -239,7 +245,7 @@ function TrackOrder() {
             return;
           }
           if (isBluexpressOrder(orderDetails)) {
-            const bxUrl = `${API_BASE}/shopsale/v1/public/bluexpress/${BX_USER_ID}/tracking/${encodeURIComponent(
+            const bxUrl = `${API_BASE}/shopsale/v1/public/bluexpress/${bxUserId}/tracking/${encodeURIComponent(
               odt
             )}`;
             const bxResp = await fetch(bxUrl);
@@ -309,7 +315,7 @@ function TrackOrder() {
           if (shopId) {
             try {
               // Consultar pedido Shopify vía backend usando idShop de la orden
-              const shopifyUrl = `${API_BASE}/shopsale/v1/shopify/${SHOPIFY_USER_ID}/orders?orderId=${encodeURIComponent(
+              const shopifyUrl = `${API_BASE}/shopsale/v1/shopify/${shopifyUserId}/orders?orderId=${encodeURIComponent(
                 shopId
               )}`;
               const response = await fetch(shopifyUrl, { method: "GET" });
@@ -471,7 +477,7 @@ function TrackOrder() {
         <SupportHelp carrierName={orderDetails?.carrier} />
       </div>
 
-      <FAQ />
+      {brand.legacy ? <FAQ /> : null}
     </TrackingLayout>
   );
 }

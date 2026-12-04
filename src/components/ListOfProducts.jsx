@@ -4,8 +4,9 @@ import { formatCLP } from "../utils/formatCLP";
 import Panel from "./ui/Panel";
 import PanelSkeleton from "./ui/PanelSkeleton";
 import TealCollapse from "./ui/TealCollapse";
+import { useBrand } from "../brand/BrandContext";
 
-const CART_BASE_URL = "https://herramientastotal.cl/cart";
+// Carrito de la tienda de la empresa (Total Tools: https://herramientastotal.cl/cart).
 
 const computeTotals = (lineItems) => {
   const totals = lineItems.reduce(
@@ -30,6 +31,7 @@ const computeTotals = (lineItems) => {
 };
 
 const ProductsList = ({ lineItems }) => {
+  const brand = useBrand();
   const totals = useMemo(() => computeTotals(lineItems || []), [lineItems]);
 
   if (!lineItems) {
@@ -63,10 +65,10 @@ const ProductsList = ({ lineItems }) => {
             Total: {formatCLP(Math.round(totals.totalAfterTax))}
           </span>
         </div>
-        {cartItems ? (
+        {cartItems && brand.siteUrl ? (
           <a
             className="tt-btn tt-btn--red tt-btn--block"
-            href={`${CART_BASE_URL}/${cartItems}`}
+            href={`${brand.siteUrl}/cart/${cartItems}`}
             target="_blank"
             rel="noopener noreferrer"
           >

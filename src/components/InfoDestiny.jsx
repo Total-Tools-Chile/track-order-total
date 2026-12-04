@@ -5,10 +5,12 @@ import { EnvironmentFilled, FileTextFilled, HomeFilled } from "@ant-design/icons
 import Panel from "./ui/Panel";
 import PanelSkeleton from "./ui/PanelSkeleton";
 import InfoTile from "./ui/InfoTile";
+import { useBrand } from "../brand/BrandContext";
 
 const ASIDE = "Entrega y documento tributario";
 
 const InfoDestiny = ({ client }) => {
+  const brand = useBrand();
   const [open, setOpen] = useState(false);
   if (!client) return <PanelSkeleton title="Destino" aside={ASIDE} />;
 
@@ -68,9 +70,14 @@ const InfoDestiny = ({ client }) => {
           contáctate con nuestro equipo de soporte indicando tu número de orden.
         </p>
         <p>
-          Escribe a{" "}
-          <a href="mailto:ventas@herramientastotal.cl">ventas@herramientastotal.cl</a> o
-          usa el botón de WhatsApp en la esquina para atención rápida.
+          {brand.email ? (
+            <>
+              Escribe a <a href={`mailto:${brand.email}`}>{brand.email}</a>
+              {brand.whatsapp ? " o usa el botón de WhatsApp en la esquina para atención rápida." : "."}
+            </>
+          ) : brand.whatsapp ? (
+            "Usa el botón de WhatsApp en la esquina para atención rápida."
+          ) : null}
         </p>
       </Modal>
     </Panel>

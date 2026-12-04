@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import Panel from "./ui/Panel";
+import { useBrand } from "../brand/BrandContext";
 
 const carrierLabels = {
   chilexpress: "Chilexpress",
@@ -8,6 +9,7 @@ const carrierLabels = {
 };
 
 const SupportHelp = ({ carrierName, carrierLabel }) => {
+  const brand = useBrand();
   const carrierKey = String(carrierName || "").toLowerCase();
   const carrier =
     carrierLabel ||
@@ -26,20 +28,26 @@ const SupportHelp = ({ carrierName, carrierLabel }) => {
         <span className="tt-chip tt-chip--soft">Respuesta estimada: 1 hora</span>
       </div>
       <div className="tt-support__actions">
-        <a
-          className="tt-btn tt-btn--green"
-          href="https://wa.me/56950444597"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          WhatsApp
-        </a>
-        <a className="tt-btn tt-btn--green" href="mailto:ventas@herramientastotal.cl">
-          Correo
-        </a>
-        <a className="tt-btn tt-btn--green" href="tel:+56950444597">
-          Llamar
-        </a>
+        {brand.whatsapp ? (
+          <a
+            className="tt-btn tt-btn--green"
+            href={`https://wa.me/${brand.whatsapp}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WhatsApp
+          </a>
+        ) : null}
+        {brand.email ? (
+          <a className="tt-btn tt-btn--green" href={`mailto:${brand.email}`}>
+            Correo
+          </a>
+        ) : null}
+        {brand.whatsapp ? (
+          <a className="tt-btn tt-btn--green" href={`tel:+${brand.whatsapp}`}>
+            Llamar
+          </a>
+        ) : null}
       </div>
     </Panel>
   );

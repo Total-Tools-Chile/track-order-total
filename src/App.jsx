@@ -4,6 +4,7 @@ import TrackOrder from "./components/TrackOrder";
 import TrackOwnDelivery from "./components/TrackOwnDelivery";
 import "./assets/styles/main.css";
 import "antd/dist/reset.css";
+import CompanyRoute from "./brand/CompanyRoute";
 
 function App() {
   return (
@@ -28,6 +29,9 @@ function App() {
           <Route path="/order/:orderId" element={<TrackOrder />} />
           {/* Envío Propio (courier interno). N° seguimiento = ID de Shopify. */}
           <Route path="/own/:orderId" element={<TrackOwnDelivery />} />
+          {/* Multiempresa (Shopysale): /<código de empresa>/… con la marca de esa empresa. */}
+          <Route path="/:company/order/:orderId" element={<CompanyRoute><TrackOrder /></CompanyRoute>} />
+          <Route path="/:company/own/:orderId" element={<CompanyRoute><TrackOwnDelivery /></CompanyRoute>} />
         </Routes>
       </Router>
     </ConfigProvider>
