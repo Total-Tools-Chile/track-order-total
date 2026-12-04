@@ -12,13 +12,15 @@ import StatusSummary from "./StatusSummary";
 import SupportHelp from "./SupportHelp";
 import { API_BASE } from "../config/api";
 
+// Empresa Total Tools (raíz actual 6a2c…). El id anterior (6414…) era la cuenta raíz antigua, ya
+// borrada: Chilexpress/Bluexpress/Shopify respondían 400 "Usuario no encontrado" (2026-12-04).
 const CHX_USER_ID =
-  (import.meta.env.VITE_CHX_USER_ID || "").trim() || "6414b5c318ef9e551c2bde68";
+  (import.meta.env.VITE_CHX_USER_ID || "").trim() || "6a2c74bc4a5a319f7db152bd";
 const BX_USER_ID =
-  (import.meta.env.VITE_BX_USER_ID || "").trim() || "6414b5c318ef9e551c2bde68";
+  (import.meta.env.VITE_BX_USER_ID || "").trim() || "6a2c74bc4a5a319f7db152bd";
 const SHOPIFY_USER_ID =
   (import.meta.env.VITE_SHOPIFY_USER_ID || "").trim() ||
-  "6414b5c318ef9e551c2bde68";
+  "6a2c74bc4a5a319f7db152bd";
 // Desde ahora, todas las llamadas pasan por el backend (fly.dev). No usamos token ni userId en el cliente.
 
 const getODT = (order) => {
