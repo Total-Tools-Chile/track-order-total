@@ -315,9 +315,7 @@ function TrackOrder() {
           if (shopId) {
             try {
               // Consultar pedido Shopify vía backend usando idShop de la orden
-              const shopifyUrl = `${API_BASE}/shopsale/v1/shopify/${shopifyUserId}/orders?orderId=${encodeURIComponent(
-                shopId
-              )}`;
+              const shopifyUrl = `${API_BASE}/shopsale/v1/shopify/${shopifyUserId}/orders?orderId=${encodeURIComponent(shopId)}&odt=${encodeURIComponent(orderId)}`;
               const response = await fetch(shopifyUrl, { method: "GET" });
               if (!response.ok) {
                 console.error(`Shopify status ${response.status}`);
